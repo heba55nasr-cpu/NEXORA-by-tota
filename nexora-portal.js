@@ -330,6 +330,7 @@ async function remoteExam(){
   let ans={};
   a.data.forEach(q=>{let x=form.querySelector('input[name="q'+q.id+'"]:checked');if(x)ans[q.id]=String(x.value)});
   submit.disabled=true;submit.textContent='جاري تسليم الامتحان وتصحيح الإجابات…';
+  const submittedAt=new Date(Date.now()-5000).toISOString();
   try{
    let r=await db.functions.invoke('nexora-grade-quiz',{body:{course_id:c.id,answers:ans}});
    if(r.error){
@@ -343,6 +344,16 @@ async function remoteExam(){
    let passed=score>=70;
    showExamResult(z,c,score,passed,form,submit);
   }catch(e){
+   // The AI grader may finish server-side after the browser request times out.
+   // Recover the saved attempt before allowing another submission.
+   try{
+    const recovered=await db.from('quiz_attempts').select('score_pct,passed,created_at').eq('user_id',user.id).eq('course_id',c.id).gte('created_at',submittedAt).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(recovered.data&&typeof recovered.data.score_pct==='number'){
+     const z={score_pct:recovered.data.score_pct,passed:recovered.data.passed,correct_count:Math.round(recovered.data.score_pct/5)};
+     showExamResult(z,c,recovered.data.score_pct,!!recovered.data.passed,form,submit);
+     return;
+    }
+   }catch(recoveryError){console.warn('NEXORA result recovery:',recoveryError)}
    const raw=e?.message||'حدث خطأ غير متوقع';
    const friendly=raw.includes('Complete all lessons')?'أكملي جميع دروس الكورس قبل دخول الامتحان.':raw.includes('Course access required')?'لا يوجد اشتراك نشط يتيح دخول هذا الامتحان.':raw;
    msg('nxexammsg','تعذر تسليم الامتحان: '+friendly);
