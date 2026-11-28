@@ -283,8 +283,8 @@ async function remoteExam(){
    let z=Array.isArray(r.data)?r.data[0]:r.data;
    if(!z||typeof z.score_pct!=='number')throw new Error('لم تصل نتيجة التصحيح. حاولي مرة أخرى.');
    let passed=z.passed===true;
-   let certificate=z.certificate_number?'<p>رقم الشهادة: <b>'+esc(z.certificate_number)+'</b></p>':'';
-   msg('nxexammsg',(passed?'🎉 مبروك! نجحتي في الامتحان.':'انتهى التصحيح تلقائيًا.')+'<br><b>درجتك: '+z.score_pct+'%</b><br>'+(passed?'اجتزتِ الاختبار بنجاح، وتم إصدار الشهادة تلقائيًا بعد استيفاء شروط الكورس.':'لم تصلي لدرجة النجاح (70%). يمكنك مراجعة الدروس وإعادة المحاولة.')+certificate);
+   let certificate=z.certificate_number?' رقم الشهادة: '+z.certificate_number:'';
+   msg('nxexammsg',(passed?'🎉 مبروك! نجحتي في الامتحان. ':'انتهى التصحيح تلقائيًا. ')+'درجتك: '+z.score_pct+'%. '+(passed?'اجتزتِ الاختبار بنجاح، وتم إصدار الشهادة تلقائيًا بعد استيفاء شروط الكورس. ':'لم تصلي لدرجة النجاح (70%). يمكنك مراجعة الدروس وإعادة المحاولة. ')+certificate);
    if(passed){form.querySelectorAll('input').forEach(x=>x.disabled=true);submit.textContent='تم تسليم الامتحان';}
    else{submit.disabled=false;submit.textContent='إعادة الامتحان';}
   }catch(e){
