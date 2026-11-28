@@ -257,7 +257,33 @@ function renderLessonVideo(){
   player.appendChild(frame);box.insertBefore(player,box.firstChild);
  }catch(e){console.warn('NEXORA video player:',e)}
 }
-async function syncLesson(ev){if(!user||!ev.target.closest('#dn'))return;setTimeout(async()=>{try{let id=location.hash.split('/').pop(),l=window.__nxData?.lessons.find(x=>x.id===id),c=l&&C[l.c];if(!l||!c)return;let ls=window.__nxData.lessons.filter(x=>x.c===l.c).sort((a,b)=>a.o-b.o),idx=ls.findIndex(x=>x.id===id),r=await db.from('lessons').select('id').eq('course_id',c.id).order('sort_order');if(r.data?.[idx])await db.from('lesson_progress').upsert({user_id:user.id,lesson_id:r.data[idx].id,completed:window.__nxDone?.has(id)===true},{onConflict:'user_id,lesson_id'})}catch(e){console.warn(e)}},120)}
+async function syncLesson(ev){
+ if(!user||!ev.target.closest('#dn'))return;
+ const route=location.hash.match(/^#\\/l\\/([^/?]+)/);
+ if(!route)return;
+ const id=route[1];
+ const control=ev.target.closest('button,a,[role="button"],input[type="button"],input[type="submit"]');
+ const label=(control?.innerText||control?.value||control?.getAttribute('aria-label')||control?.title||'').trim();
+ const isNext=/التالي|next/i.test(label);
+ if(isNext){
+  if(!window.__nxDone||typeof window.__nxDone.add!=='function')window.__nxDone=new Set();
+  window.__nxDone.add(id);
+  try{localStorage.setItem('nx_done',JSON.stringify([...window.__nxDone]))}catch{}
+ }
+ setTimeout(async()=>{
+  try{
+   const lesson=window.__nxData?.lessons.find(x=>x.id===id),course=lesson&&C[lesson.c];
+   if(!lesson||!course)return;
+   const lessons=window.__nxData.lessons.filter(x=>x.c===lesson.c).sort((a,b)=>a.o-b.o);
+   const index=lessons.findIndex(x=>x.id===id);
+   const remote=await db.from('lessons').select('id').eq('course_id',course.id).order('sort_order');
+   const remoteLesson=remote.data?.[index];
+   if(remoteLesson)await db.from('lesson_progress').upsert({
+    user_id:user.id,lesson_id:remoteLesson.id,completed:window.__nxDone?.has(id)===true
+   },{onConflict:'user_id,lesson_id'});
+  }catch(e){console.warn('NEXORA lesson progress:',e)}
+ },180);
+}
 async function remoteExam(){
  if(!user)return;
  let m=location.hash.match(/^#\\/q\\/([^/?]+)/);
@@ -268,7 +294,7 @@ async function remoteExam(){
  let app=$('#app');
  if(a.error||!a.data?.length){app.innerHTML='<div class="nxbox">الامتحان غير متاح حاليًا. حاولي مرة أخرى لاحقًا.</div>';return}
  let ar=window.__nxLang()==='ar';
- app.innerHTML='<h1>الامتحان النهائي — '+esc(c.name)+'</h1><p class="nxmuted">درجة النجاح 70%. يتم تصحيح إجاباتك تلقائيًا بعد التسليم، ويجب إكمال جميع الدروس أولًا.</p><div id="nxexammsg" aria-live="polite"></div><form id="nxexam">'+a.data.map((q,i)=>'<div class="q"><b>'+(i+1)+'. '+esc(ar?q.prompt_ar:q.prompt_en)+'</b>'+(q.options||[]).map((v,j)=>'<label class="opt"><input type="radio" name="q'+q.id+'" value="'+j+'" required>'+esc(typeof v==='object'?(ar?v.ar:v.en):v)+'</label>').join('')+'</div>').join('')+'<button class="nxbtn nxprimary" id="nxexam-submit" type="submit">تسليم الامتحان وتصحيح الإجابات</button></form>';
+ app.innerHTML='<h1>الامتحان النهائي — '+esc(c.name)+'</h1><p class="nxmuted">درجة النجاح 70%. تقدري تدخلي الامتحان حتى لو لسه ما بدأتيش مشاهدة الفيديوهات. الشهادة تصدر بعد النجاح وإكمال جميع فيديوهات الكورس.</p><div id="nxexammsg" aria-live="polite"></div><form id="nxexam">'+a.data.map((q,i)=>'<div class="q"><b>'+(i+1)+'. '+esc(ar?q.prompt_ar:q.prompt_en)+'</b>'+(q.options||[]).map((v,j)=>'<label class="opt"><input type="radio" name="q'+q.id+'" value="'+j+'" required>'+esc(typeof v==='object'?(ar?v.ar:v.en):v)+'</label>').join('')+'</div>').join('')+'<button class="nxbtn nxprimary" id="nxexam-submit" type="submit">تسليم الامتحان وتصحيح الإجابات</button></form>';
  const form=$('#nxexam'),submit=$('#nxexam-submit');
  form.onsubmit=async ev=>{
   ev.preventDefault();
