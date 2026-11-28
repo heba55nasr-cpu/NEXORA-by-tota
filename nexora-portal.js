@@ -230,13 +230,25 @@ function closeYoutubeModal(){
  if(frame)frame.src='about:blank';
  if(modal)modal.style.display='none';
 }
+function renderCourseProgress(courseKey){
+ const box=document.getElementById('dn');
+ const lessons=window.__nxData?.lessons.filter(x=>x.c===courseKey).sort((a,b)=>a.o-b.o)||[];
+ if(!box||!lessons.length)return;
+ const completed=lessons.filter(x=>window.__nxDone?.has(x.id)).length;
+ const percent=Math.round(completed/lessons.length*100);
+ let bar=box.querySelector('#nx-course-progress');
+ if(!bar){bar=document.createElement('div');bar.id='nx-course-progress';bar.style.cssText='margin:0 auto 18px;padding:13px 15px;border:1px solid #49356b;border-radius:14px;background:#160f25;color:#f4edff;max-width:100%';box.prepend(bar)}
+ bar.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px"><strong>تقدمك في الكورس</strong><b style="color:#c4a7ff">'+percent+'%</b></div><div style="height:9px;background:#302342;border-radius:20px;overflow:hidden"><div style="height:100%;width:'+percent+'%;background:linear-gradient(90deg,#8b5cf6,#c4a7ff);border-radius:20px;transition:width .35s ease"></div></div><small style="display:block;margin-top:7px;color:#b9afd5">تم إكمال '+completed+' من '+lessons.length+' فيديو</small>';
+}
 function renderLessonVideo(){
  try{
   const box=document.getElementById('dn');
   const match=location.hash.match(/^#\/l\/([^/?]+)/);
   if(!box||!match||!window.__nxData?.lessons)return;
   const lesson=window.__nxData.lessons.find(x=>x.id===match[1]);
-  if(!lesson||!lesson.v)return;
+  if(!lesson)return;
+  renderCourseProgress(lesson.c);
+  if(!lesson.v)return;
   const raw=String(lesson.v).trim();
   const id=(raw.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)||[])[1]||(/^[\w-]{11}$/.test(raw)?raw:null);
   if(!id)return;
@@ -268,6 +280,7 @@ async function syncLesson(ev){
  if(isNext){
   if(!window.__nxDone||typeof window.__nxDone.add!=='function')window.__nxDone=new Set();
   window.__nxDone.add(id);
+  renderCourseProgress(window.__nxData?.lessons.find(x=>x.id===id)?.c);
   try{localStorage.setItem('nx_done',JSON.stringify([...window.__nxDone]))}catch{}
  }
  setTimeout(async()=>{
