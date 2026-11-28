@@ -45,23 +45,24 @@ jobs:
           data['questions'] = []
           replacement = 'const DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\nconst T='
           html = html[:match.start()] + replacement + html[match.end():]
-          if "window.__nxData=DATA" not in html:
-              bridge = '''
+          # Always wire the current portal script after the site data globals.
+          html = re.sub(r'<script[^>]*src=["\']nexora-portal\.js[^"\']*["\'][^>]*></script>', '', html)
+          bridge = '''
           <script>
           window.__nxData = DATA;
           window.__nxDone = done;
           window.__nxLang = () => lang;
           </script>
-          <script src="nexora-portal.js"></script>
+          <script src="nexora-portal.js?v=4"></script>
           '''
-              html = html.replace("</body>", bridge + "\n</body>", 1)
-              p.write_text(html, encoding="utf-8")
+          html = html.replace("</body>", bridge + "\\n</body>", 1)
+          p.write_text(html, encoding="utf-8")
           PY
           python - <<'PY'
           from pathlib import Path
           p = Path('_site/sw.js')
           sw = p.read_text(encoding='utf-8')
-          sw = sw.replace("nexora-v1", "nexora-v3").replace("nexora-v2", "nexora-v3").replace("'icon-512.png']", "'icon-512.png','nexora-portal.js']")
+          sw = sw.replace("nexora-v1", "nexora-v4").replace("nexora-v2", "nexora-v3").replace("'icon-512.png']", "'icon-512.png','nexora-portal.js']")
           sw = sw.replace("self.addEventListener('activate',e=>e.waitUntil(clients.claim()));", "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>clients.claim())));")
           p.write_text(sw, encoding='utf-8')
           PY
