@@ -25,7 +25,7 @@ async function start(){
  await refresh();
  window.addEventListener('hashchange',()=>setTimeout(gate,100));
  document.addEventListener('click',syncLesson,true);
- const mo=new MutationObserver(()=>document.querySelectorAll('#app a[href^="#/c/"]').forEach(a=>{if(a.querySelector('.nxprice'))return;let k=a.getAttribute('href').split('/').pop(),c=C[k];if(c){let b=document.createElement('span');b.className='nxprice';b.textContent=c.price?c.price+' جنيه':'مجاني';a.appendChild(b)}}));mo.observe(document.getElementById('app'),{childList:true,subtree:true});
+ const addPrices=()=>document.querySelectorAll('#app a[href^="#/c/"]').forEach(a=>{if(a.querySelector('.nxprice'))return;let k=a.getAttribute('href').split('/').pop(),c=C[k];if(c){let b=document.createElement('span');b.className='nxprice';b.textContent=c.price?c.price+' جنيه':'مجاني';a.appendChild(b)}});const mo=new MutationObserver(addPrices);mo.observe(document.getElementById('app'),{childList:true,subtree:true});addPrices();
 }
 function auth(msgText){
  let e=layer('nxgate','<div class="nxpanel" style="max-width:500px;text-align:center"><h1>✦ NEXORA</h1><p class="nxmuted">by HEBA NASR</p><h2>تسجيل الدخول / إنشاء حساب</h2><div id="nxmsg">'+(msgText||'')+'</div><form id="nxform"><input class="nxfield" id="nxemail" type="email" placeholder="البريد الإلكتروني" required><input class="nxfield" id="nxpass" type="password" minlength="8" placeholder="كلمة المرور" required><button class="nxbtn nxprimary" id="nxsubmit">دخول</button></form><button class="nxbtn" id="nxsignup">إنشاء حساب جديد</button><p class="nxmuted">صلاحية الأدمن تُحدد تلقائيًا من الحساب المعتمد، ولا يمكن اختيارها من التسجيل.</p></div>');
