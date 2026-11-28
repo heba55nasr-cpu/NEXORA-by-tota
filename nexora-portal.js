@@ -332,20 +332,17 @@ async function remoteExam(){
   submit.disabled=true;submit.textContent='جاري تسليم الامتحان وتصحيح الإجابات…';
   const submittedAt=new Date(Date.now()-5000).toISOString();
   try{
-   let r=await db.functions.invoke('nexora-grade-quiz',{body:{course_id:c.id,answers:ans}});
-   if(r.error){
-    let detail=r.data?.error;
-    if(!detail&&r.error.context&&typeof r.error.context.json==='function'){try{const body=await r.error.context.json();detail=body?.error||body?.message}catch{}}
-    throw new Error(detail||r.error.message||'تعذر تشغيل التصحيح الذكي');
-   }
-   let z=r.data;
+   // MCQ grading is deterministic: compare selected option indexes with the verified answer key.
+   // Avoid a slow external AI round-trip during submission.
+   let r=await db.rpc('submit_course_quiz',{p_course:c.id,p_answers:ans});
+   if(r.error)throw new Error(r.error.message||'تعذر تسجيل نتيجة الامتحان');
+   let z=Array.isArray(r.data)?r.data[0]:r.data;
    if(!z||typeof z.score_pct!=='number')throw new Error('لم تصل نتيجة التصحيح. حاولي مرة أخرى.');
    let score=Math.max(0,Math.min(100,Math.round(Number(z.score_pct))));
    let passed=score>=70;
    showExamResult(z,c,score,passed,form,submit);
   }catch(e){
-   // The AI grader may finish server-side after the browser request times out.
-   // Recover the saved attempt before allowing another submission.
+   // Recover a saved attempt if the connection drops after the database commits.
    try{
     const recovered=await db.from('quiz_attempts').select('score_pct,passed,created_at').eq('user_id',user.id).eq('course_id',c.id).gte('created_at',submittedAt).order('created_at',{ascending:false}).limit(1).maybeSingle();
     if(recovered.data&&typeof recovered.data.score_pct==='number'){
