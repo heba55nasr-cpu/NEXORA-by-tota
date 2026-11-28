@@ -22,14 +22,21 @@ async function start(){
  db=window.supabase.createClient(URL,KEY);
  const {data}=await db.auth.getSession();user=data.session?.user||null;
  db.auth.onAuthStateChange((ev,s)=>{user=s?.user||null;setTimeout(refresh,0)});
+ if(!user){const anon=await db.auth.signInAnonymously();if(anon.error){auth('تعذر بدء جلسة الطالب: '+anon.error.message+' — يجب تفعيل Anonymous Sign-Ins من إعدادات Supabase.');return}user=anon.data.user;}
+ adminDoor();
  await refresh();
  window.addEventListener('hashchange',()=>setTimeout(gate,100));
  document.addEventListener('click',syncLesson,true);
  const addPrices=()=>document.querySelectorAll('#app a[href^="#/c/"]').forEach(a=>{if(a.querySelector('.nxprice'))return;let k=a.getAttribute('href').split('/').pop(),c=C[k];if(c){let b=document.createElement('span');b.className='nxprice';b.textContent=c.price?c.price+' جنيه':'مجاني';a.appendChild(b)}});const mo=new MutationObserver(addPrices);mo.observe(document.getElementById('app'),{childList:true,subtree:true});addPrices();
 }
+function adminDoor(){
+ let b=document.getElementById('nx-secret-admin');
+ if(!b){b=document.createElement('button');b.id='nx-secret-admin';b.type='button';b.title='';b.setAttribute('aria-label','');b.style.cssText='position:fixed;right:7px;bottom:7px;width:14px;height:14px;padding:0;border:0;border-radius:50%;background:#8b5cf6;opacity:.09;z-index:10002;cursor:pointer';document.body.appendChild(b)}
+ b.onclick=async()=>{if(!db)return;try{b.disabled=true;const r=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(r.error)alert('تعذر فتح دخول الأدمن: '+r.error.message)}catch(e){alert('تعذر فتح دخول الأدمن: '+e.message)}finally{b.disabled=false}};
+}
 function auth(msgText){
- let e=layer('nxgate','<div class="nxpanel" style="max-width:500px;text-align:center"><div style="font-size:42px;margin-bottom:8px">✦</div><h1 style="margin:0">NEXORA</h1><p class="nxmuted">BY HEBA NASR</p><h2>أهلًا بيك في NEXORA</h2><p class="nxmuted">سجّل دخولك أو أنشئ حسابك بسهولة باستخدام حساب Google</p><div id="nxmsg">'+(msgText||'')+'</div><button class="nxbtn" id="nxgoogle" style="width:100%;max-width:360px;background:#fff;color:#222;border:1px solid #ddd;border-radius:12px;padding:14px 18px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;margin:18px auto"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.73 7.18l7.3 5.66c4.26-3.93 6.72-9.72 6.72-17.31z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.79l-7.3-5.66c-2.02 1.36-4.6 2.17-8.6 2.17-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>المتابعة باستخدام Google</span></button><p class="nxmuted" style="font-size:12px">بالاستمرار، سيتم إنشاء حسابك تلقائيًا إذا كانت هذه أول زيارة.</p><p class="nxmuted">صلاحية الأدمن تُحدد تلقائيًا من الحساب المعتمد، ولا يمكن اختيارها من التسجيل.</p></div>');
- $('#nxgoogle').onclick=async()=>{let b=$('#nxgoogle');b.disabled=true;b.style.opacity='.7';b.querySelector('span').textContent='جاري تحويلك إلى Google…';let r=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(r.error){msg('nxmsg',r.error.message);b.disabled=false;b.style.opacity='1';b.querySelector('span').textContent='المتابعة باستخدام Google'}};
+ adminDoor();
+ layer('nxgate','<div class="nxpanel" style="max-width:500px;text-align:center"><div style="font-size:42px;margin-bottom:8px">✦</div><h1 style="margin:0">NEXORA</h1><p class="nxmuted">BY HEBA NASR</p><h2>أهلًا بيك في NEXORA</h2><p class="nxmuted">اكتب اسمك الثلاثي للبدء</p><div id="nxmsg">'+(msgText||'')+'</div></div>');
 }
 async function loadRemoteCatalog(){
  if(!db||!window.__nxData)return;
@@ -42,7 +49,8 @@ async function loadRemoteCatalog(){
  document.querySelectorAll('#app a[href^="#/c/"]').forEach(a=>{let k=a.getAttribute('href').split('/').pop(),p=a.querySelector('.nxprice');if(p&&C[k])p.textContent=C[k].price?C[k].price+' جنيه':'مجاني';if(C[k]?.active===false&&!admin)a.style.display='none'});
 }
 async function refresh(){
- if(!user){admin=false;auth();return}
+ if(!user){admin=false;auth('جاري تجهيز دخول الطالب…');return}
+ adminDoor();
  let a=await db.rpc('is_admin');admin=!!a.data;
  let p=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();profile=p.data;
  if(!profile){let ins=await db.from('profiles').insert({id:user.id,status:'active'}).select().single();profile=ins.data}
