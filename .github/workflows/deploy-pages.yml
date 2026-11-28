@@ -55,7 +55,7 @@ jobs:
           </script>
           <script src="nexora-portal.js?v=4"></script>
           '''
-          html = html.replace("</body>", bridge + "\\n</body>", 1)
+          html = html.replace("</body>", bridge + "\n</body>", 1)
           p.write_text(html, encoding="utf-8")
           PY
           python - <<'PY'
