@@ -77,7 +77,7 @@ async function refresh(){
  await loadRemoteCatalog();
  hide('nxgate');document.getElementById('app').style.display='';
  let b=document.getElementById('nx-account');if(!b){b=document.createElement('button');b.id='nx-account';b.className='nxbtn';document.querySelector('header')?.appendChild(b)}
- b.textContent=admin?'لوحة الأدمن':'حسابي';b.onclick=()=>admin?adminPanel('overview'):accountPanel();
+ if(admin){b.style.display='none';b.onclick=null}else{b.style.display='';b.textContent='حسابي';b.onclick=accountPanel}
  await gate();
 }
 function profileForm(){let e=layer('nxgate','<div class="nxpanel" style="max-width:500px"><h2>بيانات الطالب</h2><p>اكتب اسمك الثلاثي ليظهر على الشهادة.</p><form id="nxprofile"><input class="nxfield" id="nxname" placeholder="الاسم الثلاثي" required><button class="nxbtn nxprimary">حفظ</button></form><div id="nxpm"></div></div>');$('#nxprofile').onsubmit=async ev=>{ev.preventDefault();let name=$('#nxname').value.trim().replace(/\s+/g,' ');if(name.split(' ').length<3){msg('nxpm','اكتب الاسم الثلاثي كاملًا');return}let r=await db.from('profiles').upsert({id:user.id,full_name:name,status:'active'});if(r.error)msg('nxpm',r.error.message);else refresh()}}
