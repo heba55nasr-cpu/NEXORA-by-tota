@@ -297,6 +297,20 @@ async function syncLesson(ev){
   }catch(e){console.warn('NEXORA lesson progress:',e)}
  },180);
 }
+function showExamResult(z,c,score,passed,form,submit){
+ const previous=document.getElementById('nx-result-screen');if(previous)previous.remove();
+ const correct=Number.isFinite(Number(z.correct_count))?Number(z.correct_count):Math.round(score/5);
+ const cert=z.certificate_number?'<div style="margin-top:14px;padding:12px;border:1px solid #6f55a0;border-radius:12px;background:#201631">رقم الشهادة: <b dir="ltr">'+esc(z.certificate_number)+'</b></div>':'';
+ const screen=document.createElement('div');screen.id='nx-result-screen';
+ screen.style.cssText='position:fixed;inset:0;z-index:10020;overflow:auto;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at top,#30204b,#0b0716 65%);color:#fff;direction:rtl;font-family:inherit';
+ screen.innerHTML='<main style="width:min(100%,560px);box-sizing:border-box;padding:26px 20px;border:1px solid #604584;border-radius:22px;background:#150f26;text-align:center;box-shadow:0 20px 70px #0008"><div style="font-size:42px">'+(passed?'🎉':'📝')+'</div><div style="color:#c7a9ff;font-size:12px;letter-spacing:3px;font-weight:900">NEXORA — EXAM RESULT</div><h1 style="margin:10px 0 5px;font-size:27px">'+(passed?'مبروك! تم اجتياز الامتحان':'انتهى الامتحان')+'</h1><p style="color:#c8bdd9;margin:0 0 20px">'+esc(c.name)+'</p><div style="padding:20px 12px;border-radius:18px;background:#211638;border:1px solid #493466"><div style="font-size:13px;color:#c8bdd9">درجتك النهائية</div><div style="font-size:58px;line-height:1.2;font-weight:900;color:'+(passed?'#9fe3bd':'#ffb2c1')+'">'+score+'<span style="font-size:23px;color:#d9cbed"> / 100</span></div><div style="height:9px;background:#392b4c;border-radius:20px;overflow:hidden;margin:14px 0 8px"><div style="height:100%;width:'+score+'%;background:'+(passed?'#54c58a':'#d97891')+';border-radius:20px"></div></div><div style="font-size:14px;color:#d9cbed">الإجابات الصحيحة: <b>'+correct+' من 20</b></div></div><div style="margin:16px 0;padding:12px;border-radius:12px;background:'+(passed?'#173326':'#3a1d2a')+';color:'+(passed?'#a8f0c6':'#ffd0d9')+';font-weight:800">'+(passed?'حالة الامتحان: ناجح':'حالة الامتحان: لم تصل لدرجة النجاح')+'</div><p style="color:#c8bdd9;font-size:13px">درجة النجاح 70 من 100 — كل سؤال بـ5 درجات.</p>'+cert+'<button type="button" id="nx-result-action" style="width:100%;margin-top:20px;padding:13px;border:0;border-radius:12px;background:#8b5cf6;color:white;font:inherit;font-weight:800;cursor:pointer">'+(passed?'العودة إلى المنصة':'إعادة الامتحان')+'</button></main>';
+ document.body.appendChild(screen);
+ document.getElementById('nx-result-action').onclick=()=>{
+  screen.remove();
+  if(passed){form.querySelectorAll('input').forEach(x=>x.disabled=true);submit.disabled=true;submit.textContent='تم تسليم الامتحان';}
+  else{form.reset();submit.disabled=false;submit.textContent='تسليم الامتحان وتصحيح الإجابات';}
+ };
+}
 async function remoteExam(){
  if(!user)return;
  let m=location.hash.match(/^#\/q\/([^/?]+)/);
@@ -318,15 +332,16 @@ async function remoteExam(){
   submit.disabled=true;submit.textContent='جاري تسليم الامتحان وتصحيح الإجابات…';
   try{
    let r=await db.functions.invoke('nexora-grade-quiz',{body:{course_id:c.id,answers:ans}});
-   if(r.error)throw new Error(r.data?.error||r.error.message||'تعذر تشغيل التصحيح الذكي');
+   if(r.error){
+    let detail=r.data?.error;
+    if(!detail&&r.error.context&&typeof r.error.context.json==='function'){try{const body=await r.error.context.json();detail=body?.error||body?.message}catch{}}
+    throw new Error(detail||r.error.message||'تعذر تشغيل التصحيح الذكي');
+   }
    let z=r.data;
    if(!z||typeof z.score_pct!=='number')throw new Error('لم تصل نتيجة التصحيح. حاولي مرة أخرى.');
    let score=Math.max(0,Math.min(100,Math.round(Number(z.score_pct))));
    let passed=score>=70;
-   let certificate=z.certificate_number?' رقم الشهادة: '+z.certificate_number:'';
-   msg('nxexammsg',(passed?'🎉 مبروك! أنتِ ناجحة في الامتحان. ':'انتهى التصحيح الذكي. لم تصلي لدرجة النجاح في هذه المحاولة. ')+'إجابات صحيحة: '+(z.correct_count??Math.round(score/5))+' من 20 — درجتك: '+score+' من 100 ('+score+'%). '+(passed?(z.certificate_number?'تم إصدار شهادتك بنجاح.':'نجحتِ في الامتحان. ستصدر الشهادة بعد إكمال جميع فيديوهات الكورس.'):'درجة النجاح 70 من 100. يمكنك مراجعة الدروس وإعادة المحاولة. ')+certificate);
-   if(passed){form.querySelectorAll('input').forEach(x=>x.disabled=true);submit.textContent='تم تسليم الامتحان';}
-   else{submit.disabled=false;submit.textContent='إعادة الامتحان';}
+   showExamResult(z,c,score,passed,form,submit);
   }catch(e){
    const raw=e?.message||'حدث خطأ غير متوقع';
    const friendly=raw.includes('Complete all lessons')?'أكملي جميع دروس الكورس قبل دخول الامتحان.':raw.includes('Course access required')?'لا يوجد اشتراك نشط يتيح دخول هذا الامتحان.':raw;
