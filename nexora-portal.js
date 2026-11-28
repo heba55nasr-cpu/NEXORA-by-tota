@@ -1,5 +1,5 @@
 (()=> {
-const URL='https://rnsqlxytnduplhyknopm.supabase.co', KEY='sb_publishable_ay1xrYN1WR1-y1miDgjqQQ_njdU_Np8', ADMIN='heba55nasr@gmail.com', WALLET='01557701433';
+const URL='https://rnsqlxytnduplhyknopm.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJuc3FseHl0bmR1cGxoeWtub3BtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MzczMTEsImV4cCI6MjExMTMxMzMxMX0.m7irR0nQx5e4Z2OxmcWYflJtkxUTraV_DeK6gyzJncc', ADMIN='heba55nasr@gmail.com', WALLET='01557701433';
 const C={
  programming:{id:'c19de9d6-07b4-47a5-8804-6c5a6daabd97',price:150,name:'البرمجة'},
  art:{id:'f297d840-20bc-4ef0-883d-25cccc01c32c',price:150,name:'الجرافيك'},
