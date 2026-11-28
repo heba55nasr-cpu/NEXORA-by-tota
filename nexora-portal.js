@@ -18,7 +18,7 @@ function hide(id){let e=document.getElementById(id);if(e)e.style.display='none'}
 function msg(id,s){let e=document.getElementById(id);if(e)e.innerHTML='<div class="nxbox">'+esc(s)+'</div>'}
 async function start(){
  const splash=document.createElement('div');splash.style.cssText='position:fixed;inset:0;background:#0b0716;z-index:10000;display:grid;place-items:center;color:white;font-size:30px;letter-spacing:6px;font-weight:900';splash.innerHTML='<div style="text-align:center">✦ NEXORA<small style="display:block;font-size:12px;letter-spacing:3px">BY HEBA NASR</small></div>';document.body.appendChild(splash);setTimeout(()=>splash.remove(),900);
- await new Promise((ok,no)=>{if(window.supabase)return ok();let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+ await new Promise((ok,no)=>{if(window.supabase)return ok();let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
  db=window.supabase.createClient(URL,KEY);
  const {data}=await db.auth.getSession();user=data.session?.user||null;
  db.auth.onAuthStateChange((ev,s)=>{user=s?.user||null;setTimeout(refresh,0)});
