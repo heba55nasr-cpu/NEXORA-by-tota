@@ -77,12 +77,32 @@ async function refresh(){
  await loadRemoteCatalog();
  hide('nxgate');document.getElementById('app').style.display='';
  watchDefaultLanguage();
- let b=document.getElementById('nx-account');if(!b){b=document.createElement('button');b.id='nx-account';b.type='button';b.className='nxbtn nx-account-avatar';b.title='حساب الطالب';b.setAttribute('aria-label','حساب الطالب');const h=document.querySelector('header');const langControl=h&&[...h.querySelectorAll('button,select,[role=button]')].find(x=>/العربية|عربي|english|اللغة|language/i.test((x.innerText||x.textContent||'')+' '+(x.getAttribute('aria-label')||'')));if(langControl)langControl.insertAdjacentElement('afterend',b);else h?.appendChild(b)}
+ let b=document.getElementById('nx-account');if(!b){b=document.createElement('button');b.id='nx-account';b.type='button';b.className='nxbtn nx-account-avatar';b.title='حساب الطالب';b.setAttribute('aria-label','حساب الطالب');const roots=[document.querySelector('header'),document.querySelector('#app header'),document.querySelector('#app nav'),document.querySelector('#app .topbar'),document.querySelector('#app')].filter(Boolean);let langControl=null;for(const root of roots){langControl=[...root.querySelectorAll('button,select,[role=button],[aria-label],[title]')].find(x=>/(العربية|عربي|english|اللغة|language|^ar$|^en$)/i.test((x.innerText||x.textContent||'')+' '+(x.getAttribute('aria-label')||'')+' '+(x.title||'')));if(langControl)break}if(langControl)langControl.insertAdjacentElement('afterend',b);else{const h=document.querySelector('header')||document.querySelector('#app');h?.appendChild(b)}} 
  if(admin){b.style.display='none';b.onclick=null}else{b.style.display='inline-flex';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="8.5" r="3.1"/><path d="M5.8 19a6.5 6.5 0 0 1 12.4 0"/></svg>';b.onclick=accountPanel}
  await gate();
 }
-function ensureDefaultLanguage(){try{if(localStorage.getItem('nx_language_chosen')==='1')return;const current=window.__nxLang?.();if(current==='ar'){localStorage.setItem('nx_language_chosen','1');return}const candidates=[...document.querySelectorAll('#app button,#app [role=button],header button,header [role=button]')];const arabic=candidates.find(x=>/^(العربية|عربي|اللغة العربية|arabic)$/i.test((x.innerText||x.textContent||'').trim())&&x.getClientRects().length);if(arabic){arabic.click();localStorage.setItem('nx_language_chosen','1')}}catch(e){console.warn('NEXORA default language:',e)}}
-function watchDefaultLanguage(){let tries=0;const timer=setInterval(()=>{tries++;ensureDefaultLanguage();if(localStorage.getItem('nx_language_chosen')==='1'||tries>=20)clearInterval(timer)},350)}
+function ensureDefaultLanguage(){
+ try{
+  if(localStorage.getItem('nx_language_chosen')==='1')return true;
+  const norm=x=>(x||'').toString().trim().toLowerCase().replace(/\\s+/g,' ');
+  const lang=norm(window.__nxLang?.());
+  if(['ar','arabic','العربية'].includes(lang)){localStorage.setItem('nx_language_chosen','1');return true}
+  const visible=x=>x&&x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden';
+  const nodes=[...document.querySelectorAll('#app button,#app [role=button],#app [role=menuitem],#app a,header button,header [role=button],header [role=menuitem],header a,select')].filter(visible);
+  const arabic=nodes.find(x=>/^(العربية|عربي|اللغة العربية|arabic|ar)$/i.test(norm(x.innerText||x.textContent||x.getAttribute('aria-label')||x.title||x.value)));
+  if(arabic){arabic.click();if(arabic.tagName==='SELECT')arabic.value='ar';}
+  else{
+   const trigger=nodes.find(x=>/(language|اللغة|english|العربي|^en$|^ar$)/i.test((x.innerText||x.textContent||'')+' '+(x.getAttribute('aria-label')||'')+' '+(x.title||'')));
+   if(trigger)trigger.click();
+  }
+  const option=[...document.querySelectorAll('body *')].filter(visible).find(x=>x.children.length===0&&/^(العربية|عربي|arabic)$/i.test(norm(x.textContent)));
+  if(option){option.click();localStorage.setItem('nx_language_chosen','1');return true}
+  if(['ar','arabic','العربية'].includes(norm(window.__nxLang?.()))){localStorage.setItem('nx_language_chosen','1');return true}
+  return false;
+ }catch(e){console.warn('NEXORA default language:',e);return false}
+}
+function watchDefaultLanguage(){let tries=0;const timer=setInterval(()=>{tries++;const done=ensureDefaultLanguage();if(done||tries>=40)clearInterval(timer)},300)}
+
 function profileForm(){let e=layer('nxgate','<div class="nxpanel" style="max-width:500px"><h2>بيانات الطالب</h2><p>اكتب اسمك الثلاثي ليظهر على الشهادة.</p><form id="nxprofile"><input class="nxfield" id="nxname" placeholder="الاسم الثلاثي" required><button class="nxbtn nxprimary">حفظ</button></form><div id="nxpm"></div></div>');$('#nxprofile').onsubmit=async ev=>{ev.preventDefault();let name=$('#nxname').value.trim().replace(/\s+/g,' ');if(name.split(' ').length<3){msg('nxpm','اكتب الاسم الثلاثي كاملًا');return}let r=await db.from('profiles').upsert({id:user.id,full_name:name,status:'active'});if(r.error)msg('nxpm',r.error.message);else refresh()}}
 async function access(k){if(admin||!C[k]||!C[k].price)return true;let r=await db.from('enrollments').select('course_id').eq('user_id',user.id).eq('course_id',C[k].id).maybeSingle();return !!r.data}
 async function gate(){if(!user||admin)return;let m=location.hash.match(/^#\/(?:c|q)\/([^/?]+)/),lm=location.hash.match(/^#\/l\/([^/?]+)/),k=m?.[1];if(!k&&lm){let lesson=window.__nxData?.lessons.find(x=>x.id===lm[1]);k=lesson?.c}if(!k)return;let c=C[k];if(!c)return;if(c.active===false){layer('nxpay','<div class="nxpanel"><h2>هذا الكورس غير متاح حاليًا</h2><button class="nxbtn" onclick="document.getElementById(\'nxpay\').style.display=\'none\'">إغلاق</button></div>');return}if(await access(k))return;payment(k)}
