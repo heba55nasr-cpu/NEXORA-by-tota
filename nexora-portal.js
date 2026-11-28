@@ -47,6 +47,7 @@ async function refresh(){
  let a=await db.rpc('is_admin');admin=!!a.data;
  let p=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();profile=p.data;
  if(!profile){let ins=await db.from('profiles').insert({id:user.id,status:'active'}).select().single();profile=ins.data}
+ if(!admin&&profile?.status!=='active'){let x=layer('nxgate','<div class="nxpanel"><h2>الحساب موقوف مؤقتًا</h2><p>تواصل مع إدارة NEXORA لمراجعة حالة حسابك.</p><button class="nxbtn" id="nx-suspended-logout">تسجيل الخروج</button></div>');$('#nx-suspended-logout').onclick=()=>db.auth.signOut();return}
  if(!admin&&!profile?.full_name){profileForm();return}
  await loadRemoteCatalog();
  hide('nxgate');document.getElementById('app').style.display='';
