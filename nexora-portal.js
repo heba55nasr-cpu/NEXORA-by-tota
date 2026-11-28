@@ -33,7 +33,24 @@ async function start(){
 function adminDoor(){
  let b=document.getElementById('nx-secret-admin');
  if(!b){b=document.createElement('button');b.id='nx-secret-admin';b.type='button';b.title='';b.setAttribute('aria-label','');b.style.cssText='position:fixed;right:7px;bottom:7px;width:14px;height:14px;padding:0;border:0;border-radius:50%;background:#8b5cf6;opacity:.09;z-index:10002;cursor:pointer';document.body.appendChild(b)}
- b.onclick=async()=>{if(!db)return;try{b.disabled=true;const r=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(r.error)alert('تعذر فتح دخول الأدمن: '+r.error.message)}catch(e){alert('تعذر فتح دخول الأدمن: '+e.message)}finally{b.disabled=false}};
+ b.onclick=async()=>{
+  if(!db||b.disabled)return;
+  const code=prompt('دخول إدارة NEXORA\\nاكتبي الرمز السري:');
+  if(code===null)return;
+  b.disabled=true;
+  try{
+   const {data,error}=await db.functions.invoke('nexora-admin-login',{body:{code}});
+   if(error)throw error;
+   if(!data?.ok)throw new Error(data?.error||'تعذر التحقق من الرمز.');
+   admin=true;
+   await refresh();
+   if(admin)adminPanel('overview');
+   else alert('تم التحقق لكن لم يتم تفعيل صلاحية الأدمن. حاولي تحديث الصفحة.');
+  }catch(e){
+   const message=e?.context?.error||e?.message||'حدث خطأ أثناء تسجيل الدخول.';
+   alert('تعذر دخول الأدمن: '+message);
+  }finally{b.disabled=false}
+ };
 }
 function auth(msgText){
  adminDoor();
