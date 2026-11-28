@@ -317,14 +317,14 @@ async function remoteExam(){
   a.data.forEach(q=>{let x=form.querySelector('input[name="q'+q.id+'"]:checked');if(x)ans[q.id]=String(x.value)});
   submit.disabled=true;submit.textContent='جاري تسليم الامتحان وتصحيح الإجابات…';
   try{
-   let r=await db.rpc('submit_course_quiz',{p_course:c.id,p_answers:ans});
-   if(r.error)throw r.error;
-   let z=Array.isArray(r.data)?r.data[0]:r.data;
+   let r=await db.functions.invoke('nexora-grade-quiz',{body:{course_id:c.id,answers:ans}});
+   if(r.error)throw new Error(r.data?.error||r.error.message||'تعذر تشغيل التصحيح الذكي');
+   let z=r.data;
    if(!z||typeof z.score_pct!=='number')throw new Error('لم تصل نتيجة التصحيح. حاولي مرة أخرى.');
    let score=Math.max(0,Math.min(100,Math.round(Number(z.score_pct))));
    let passed=score>=70;
    let certificate=z.certificate_number?' رقم الشهادة: '+z.certificate_number:'';
-   msg('nxexammsg',(passed?'🎉 مبروك! أنتِ ناجحة في الامتحان. ':'انتهى التصحيح تلقائيًا. أنتِ راسبة في هذه المحاولة. ')+'درجتك: '+score+' من 100 ('+score+'%). '+(passed?(z.certificate_number?'تم إصدار شهادتك بنجاح.':'نجحتِ في الامتحان. ستصدر الشهادة بعد إكمال جميع فيديوهات الكورس.'):'درجة النجاح 70 من 100. يمكنك مراجعة الدروس وإعادة المحاولة. ')+certificate);
+   msg('nxexammsg',(passed?'🎉 مبروك! أنتِ ناجحة في الامتحان. ':'انتهى التصحيح الذكي. لم تصلي لدرجة النجاح في هذه المحاولة. ')+'إجابات صحيحة: '+(z.correct_count??Math.round(score/5))+' من 20 — درجتك: '+score+' من 100 ('+score+'%). '+(passed?(z.certificate_number?'تم إصدار شهادتك بنجاح.':'نجحتِ في الامتحان. ستصدر الشهادة بعد إكمال جميع فيديوهات الكورس.'):'درجة النجاح 70 من 100. يمكنك مراجعة الدروس وإعادة المحاولة. ')+certificate);
    if(passed){form.querySelectorAll('input').forEach(x=>x.disabled=true);submit.textContent='تم تسليم الامتحان';}
    else{submit.disabled=false;submit.textContent='إعادة الامتحان';}
   }catch(e){
