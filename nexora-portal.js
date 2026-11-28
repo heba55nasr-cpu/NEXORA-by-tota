@@ -32,12 +32,22 @@ function auth(msgText){
  let signup=false;$('#nxsignup').onclick=()=>{signup=!signup;$('#nxsubmit').textContent=signup?'إنشاء الحساب':'دخول';$('#nxsignup').textContent=signup?'العودة لتسجيل الدخول':'إنشاء حساب جديد'};
  $('#nxform').onsubmit=async ev=>{ev.preventDefault();let email=$('#nxemail').value.trim(),password=$('#nxpass').value;let r=signup?await db.auth.signUp({email,password}):await db.auth.signInWithPassword({email,password});if(r.error){msg('nxmsg',r.error.message);return}if(signup&&!r.data.session){msg('nxmsg','الحساب اتعمل. لو طلب تأكيد البريد، أكّده ثم ارجع وسجّل الدخول.');return}user=r.data.session?.user||null;await refresh()};
 }
+async function loadRemoteCatalog(){
+ if(!db||!window.__nxData)return;
+ const cr=await db.from('courses').select('id,slug,title,title_ar,title_en,price_egp,active');
+ if(cr.data)cr.data.forEach(x=>{let k=x.slug;if(C[k]){C[k].price=x.price_egp;C[k].name=x.title_ar||x.title;if(!x.active)C[k].disabled=true;let sc=window.__nxData.courses.find(y=>y.id===k);if(sc){if(x.title_ar)sc.ta=x.title_ar;if(x.title_en)sc.te=x.title_en}}});
+ const ls=await db.from('lessons').select('id,course_id,title,title_ar,title_en,module_ar,module_en,sort_order,ready').order('sort_order');
+ const vs=await db.from('lesson_videos').select('lesson_id,youtube_id,start_seconds');
+ if(ls.data)cr.data?.forEach(course=>{let k=course.slug;if(!k)return;let local=window.__nxData.lessons.filter(x=>x.c===k).sort((a,b)=>a.o-b.o),remote=ls.data.filter(x=>x.course_id===course.id);remote.forEach((x,i)=>{let l=local[i];if(!l)return;if(x.title_ar||x.title)l.ta=x.title_ar||x.title;if(x.title_en)l.te=x.title_en;if(x.module_ar)l.ma=x.module_ar;if(x.module_en)l.me=x.module_en;l.ready=x.ready;let v=vs.data?.find(z=>z.lesson_id===x.id);if(v){l.v=v.youtube_id;l.s=v.start_seconds||0}l.dbid=x.id})});
+ document.querySelectorAll('#app a[href^="#/c/"]').forEach(a=>{let k=a.getAttribute('href').split('/').pop(),p=a.querySelector('.nxprice');if(p&&C[k])p.textContent=C[k].price?C[k].price+' جنيه':'مجاني'});
+}
 async function refresh(){
  if(!user){admin=false;auth();return}
  let a=await db.rpc('is_admin');admin=!!a.data;
  let p=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();profile=p.data;
  if(!profile){let ins=await db.from('profiles').insert({id:user.id,status:'active'}).select().single();profile=ins.data}
  if(!admin&&!profile?.full_name){profileForm();return}
+ await loadRemoteCatalog();
  hide('nxgate');document.getElementById('app').style.display='';
  let b=document.getElementById('nx-account');if(!b){b=document.createElement('button');b.id='nx-account';b.className='nxbtn';document.querySelector('header')?.appendChild(b)}
  b.textContent=admin?'لوحة الأدمن':'حسابي';b.onclick=()=>admin?adminPanel('overview'):accountPanel();
