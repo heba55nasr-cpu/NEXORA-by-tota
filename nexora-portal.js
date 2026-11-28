@@ -27,7 +27,8 @@ async function start(){
  await refresh();
  window.addEventListener('hashchange',()=>setTimeout(gate,100));
  document.addEventListener('click',syncLesson,true);
- const addPrices=()=>document.querySelectorAll('#app a[href^="#/c/"]').forEach(a=>{if(a.querySelector('.nxprice'))return;let k=a.getAttribute('href').split('/').pop(),c=C[k];if(c){let b=document.createElement('span');b.className='nxprice';b.textContent=c.price?c.price+' جنيه':'مجاني';a.appendChild(b)}});const mo=new MutationObserver(()=>{addPrices();renderLessonVideo()});mo.observe(document.getElementById('app'),{childList:true,subtree:true});addPrices();setTimeout(renderLessonVideo,250);window.addEventListener('hashchange',()=>setTimeout(renderLessonVideo,250));
+ document.addEventListener('click',playYoutubeInside,true);
+ const addPrices=()=>document.querySelectorAll('#app a[href^="#/c/"]').forEach(a=>{if(a.querySelector('.nxprice'))return;let k=a.getAttribute('href').split('/').pop(),c=C[k];if(c){let b=document.createElement('span');b.className='nxprice';b.textContent=c.price?c.price+' جنيه':'مجاني';a.appendChild(b)}});const mo=new MutationObserver(()=>{addPrices();labelYoutubeLinks();renderLessonVideo()});mo.observe(document.getElementById('app'),{childList:true,subtree:true});addPrices();setTimeout(renderLessonVideo,250);window.addEventListener('hashchange',()=>setTimeout(renderLessonVideo,250));
 }
 function adminDoor(){
  let b=document.getElementById('nx-secret-admin');
@@ -107,6 +108,53 @@ else if(tab==='logs'){
  o.innerHTML='<h2>سجل الإدارة</h2><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(r.data||[],null,2))+'</pre>';
 }
  else {let a=await Promise.all([db.from('profiles').select('id',{count:'exact',head:true}),db.from('payments').select('id',{count:'exact',head:true}).eq('status','pending'),db.from('certificates').select('id',{count:'exact',head:true})]);o.innerHTML='<div class="nxbox">عدد الطلاب: '+a[0].count+'<br>طلبات الدفع المعلقة: '+a[1].count+'<br>الشهادات الصادرة: '+a[2].count+'</div>'}
+}
+function youtubeIdFromUrl(value){
+ try{
+  const u=new URL(value,location.href),host=u.hostname.replace(/^www\./,'').toLowerCase();
+  if(host==='youtu.be')return u.pathname.split('/').filter(Boolean)[0]||null;
+  if(host.endsWith('youtube.com')||host==='youtube-nocookie.com'){
+   if(u.searchParams.get('v'))return u.searchParams.get('v');
+   const p=u.pathname.split('/').filter(Boolean);
+   if(['embed','shorts','live','v'].includes(p[0]))return p[1]||null;
+  }
+ }catch(e){}
+ const m=String(value||'').match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);
+ return m?.[1]||null;
+}
+function labelYoutubeLinks(){
+ document.querySelectorAll('#app a[href]').forEach(a=>{
+  const id=youtubeIdFromUrl(a.href);
+  if(!id||a.dataset.nxInternalYoutube==='1')return;
+  a.dataset.nxInternalYoutube='1';
+  a.setAttribute('aria-label','تشغيل الفيديو داخل منصة NEXORA');
+  if((a.innerText||'').includes('فتح على يوتيوب'))a.textContent='▶ تشغيل الفيديو داخل المنصة';
+ });
+}
+function playYoutubeInside(ev){
+ const a=ev.target.closest?.('#app a[href]');
+ if(!a)return;
+ const id=youtubeIdFromUrl(a.href);
+ if(!id)return;
+ ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation?.();
+ let modal=document.getElementById('nx-youtube-modal');
+ if(!modal){
+  modal=document.createElement('div');modal.id='nx-youtube-modal';
+  modal.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(5,3,12,.94);display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+  modal.innerHTML='<div style="width:min(100%,920px);position:relative;background:#100b1d;border:1px solid #7654a8;border-radius:16px;padding:12px;box-sizing:border-box"><button type="button" id="nx-youtube-close" style="display:block;margin:0 0 10px auto;background:#2a1b42;color:white;border:1px solid #7654a8;border-radius:9px;padding:8px 14px;font:inherit">إغلاق ✕</button><div style="position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden"><iframe id="nx-youtube-frame" title="فيديو NEXORA" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><p style="color:#d8cbed;text-align:center;margin:10px 0 0">مشاهدة الفيديو داخل NEXORA</p></div>';
+  document.body.appendChild(modal);
+  modal.addEventListener('click',e=>{if(e.target===modal)closeYoutubeModal()});
+  document.getElementById('nx-youtube-close').addEventListener('click',closeYoutubeModal);
+ }
+ const frame=document.getElementById('nx-youtube-frame');
+ frame.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1';
+ modal.style.display='flex';
+}
+function closeYoutubeModal(){
+ const modal=document.getElementById('nx-youtube-modal');
+ const frame=document.getElementById('nx-youtube-frame');
+ if(frame)frame.src='about:blank';
+ if(modal)modal.style.display='none';
 }
 function renderLessonVideo(){
  try{
