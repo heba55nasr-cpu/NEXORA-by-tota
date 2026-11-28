@@ -48,12 +48,46 @@ jobs:
           # Always wire the current portal script after the site data globals.
           html = re.sub(r'<script[^>]*src=["\']nexora-portal\.js[^"\']*["\'][^>]*></script>', '', html)
           bridge = '''
+          <style>
+          .nx-course-photo{display:block;width:100%;height:150px;object-fit:cover;object-position:center;border-radius:14px;margin:0 0 12px;aspect-ratio:16/9}
+          </style>
           <script>
           window.__nxData = DATA;
           window.__nxDone = done;
           window.__nxLang = () => lang;
+          (function(){
+            const images=[
+              {keys:['programming','python','برمجة','البرمجة'],src:'https://images.ctfassets.net/h9i30ml9c3lu/2fkOlAcozpcqDC6Lv5IVbB/74a027e212562d463baedccaca16201f/christopher-gower-m_HRfLhgABo-unsplash__1_.jpg',alt:'Programming workspace'},
+              {keys:['graphic design','digital art','art','جرافيك','تصميم','الفن الرقمي'],src:'https://img.emg-services.net/htmlpages/htmlpage22419/des1200.jpg',alt:'Graphic design workspace'},
+              {keys:['voice over','voiceover','فويس','التعليق الصوتي','الصوت'],src:'https://static.tildacdn.com/tild3335-6439-4536-b136-653866336535/004.jpg',alt:'Voice over recording studio'},
+              {keys:['video editing','editing','مونتاج','تحرير الفيديو'],src:'https://images.unsplash.com/photo-1596725858508-70543890c732?auto=format&fit=crop&w=1000&q=80',alt:'Video editing workstation'},
+              {keys:['cyber security','cybersecurity','أمن سيبراني','الأمن السيبراني'],src:'https://www.vbhi.com/media-resize/9b80973596ea5d6bf2caf2c4f65a8b1f/generated-hacker-laptop-with-binary-computer-code-internet-network-security.jpg',alt:'Cyber security technology'},
+              {keys:['english','chinese','korean','الإنجليزية','الانجليزية','الصينية','الكورية','لغات','language'],src:'https://skilltandem.app/media/blog/hero_images/1_3_T0Ep0fs.png',alt:'Language learning books and notes'}
+            ];
+            const norm=s=>(s||'').toString().toLowerCase().replace(/[\\s\\-_/]+/g,' ').trim();
+            function addPhotos(){
+              const root=document.querySelector('#app')||document.body;
+              for(const el of root.querySelectorAll('*')){
+                if(el.children.length)continue;
+                const label=norm(el.textContent);
+                if(!label||label.length>90)continue;
+                const item=images.find(x=>x.keys.some(k=>label===norm(k)||label.includes(norm(k))));
+                if(!item)continue;
+                let card=el;
+                while(card&&card!==root&&!/(card|course|program|item)/i.test(String(card.className||'')))card=card.parentElement;
+                if(!card||card===root)card=el.parentElement?.parentElement;
+                if(!card||card===root||card.querySelector(':scope > .nx-course-photo'))continue;
+                const img=document.createElement('img');
+                img.className='nx-course-photo';img.src=item.src;img.alt=item.alt;img.loading='lazy';img.decoding='async';
+                img.onerror=()=>img.remove();
+                card.prepend(img);
+              }
+            }
+            const start=()=>{addPhotos();const root=document.querySelector('#app')||document.body;new MutationObserver(()=>addPhotos()).observe(root,{childList:true,subtree:true});};
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+          })();
           </script>
-          <script src="nexora-portal.js?v=11"></script>
+          <script src="nexora-portal.js?v=12"></script>
           '''
           html = html.replace("</body>", bridge + "\n</body>", 1)
           p.write_text(html, encoding="utf-8")
@@ -62,7 +96,7 @@ jobs:
           from pathlib import Path
           p = Path('_site/sw.js')
           sw = p.read_text(encoding='utf-8')
-          sw = sw.replace("nexora-v1", "nexora-v11").replace("nexora-v2", "nexora-v11").replace("nexora-v3", "nexora-v11").replace("nexora-v4", "nexora-v11").replace("nexora-v5", "nexora-v11").replace("'icon-512.png']", "'icon-512.png','nexora-portal.js']")
+          sw = sw.replace("nexora-v1", "nexora-v12").replace("nexora-v2", "nexora-v12").replace("nexora-v3", "nexora-v12").replace("nexora-v4", "nexora-v12").replace("nexora-v5", "nexora-v12").replace("'icon-512.png']", "'icon-512.png','nexora-portal.js']")
           sw = sw.replace("self.addEventListener('activate',e=>e.waitUntil(clients.claim()));", "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>clients.claim())));")
           p.write_text(sw, encoding='utf-8')
           PY
