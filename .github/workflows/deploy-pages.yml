@@ -33,7 +33,7 @@ jobs:
           p = Path("_site/index.html")
           html = p.read_text(encoding="utf-8")
           # Keep paid-course video IDs and quiz question banks out of the public static bundle.
-          match = re.search(r'const DATA=(\\{.*?\\});\\nconst T=', html, re.S)
+          match = re.search(r'const DATA=(\{.*?\});\nconst T=', html, re.S)
           if not match:
               raise SystemExit('Could not locate NEXORA data block')
           data = json.loads(match.group(1))
@@ -43,7 +43,7 @@ jobs:
                   lesson['v'] = ''
                   lesson['s'] = 0
           data['questions'] = []
-          replacement = 'const DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\\nconst T='
+          replacement = 'const DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\nconst T='
           html = html[:match.start()] + replacement + html[match.end():]
           if "window.__nxData=DATA" not in html:
               bridge = '''
