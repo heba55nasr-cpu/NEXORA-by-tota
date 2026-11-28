@@ -20,11 +20,30 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Extract NEXORA site
+      - name: Extract NEXORA site and add account portal
         run: |
           mkdir -p _site
           unzip -o NEXORA-test-updated.zip -d _site
           test -f _site/index.html
+          cp nexora-portal.js _site/nexora-portal.js
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("_site/index.html")
+          html = p.read_text(encoding="utf-8")
+          if "window.__nxData=DATA" not in html:
+              bridge = '''
+          <script>
+          window.__nxData = DATA;
+          window.__nxDone = done;
+          window.__nxLang = () => lang;
+          </script>
+          <script src="nexora-portal.js"></script>
+          '''
+              html = html.replace("</body>", bridge + "\n</body>", 1)
+              p.write_text(html, encoding="utf-8")
+          PY
+          test -f _site/nexora-portal.js
+          grep -q 'nexora-portal.js' _site/index.html
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
