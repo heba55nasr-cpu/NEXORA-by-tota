@@ -259,7 +259,7 @@ function renderLessonVideo(){
 }
 async function syncLesson(ev){
  if(!user||!ev.target.closest('#dn'))return;
- const route=location.hash.match(/^#\\/l\\/([^/?]+)/);
+ const route=location.hash.match(/^#\/l\\/([^/?]+)/);
  if(!route)return;
  const id=route[1];
  const control=ev.target.closest('button,a,[role="button"],input[type="button"],input[type="submit"]');
@@ -286,7 +286,7 @@ async function syncLesson(ev){
 }
 async function remoteExam(){
  if(!user)return;
- let m=location.hash.match(/^#\\/q\\/([^/?]+)/);
+ let m=location.hash.match(/^#\/q\\/([^/?]+)/);
  if(!m)return;
  let k=m[1],c=C[k];
  if(!c||c.active===false||(!admin&&!(await access(k))))return;
