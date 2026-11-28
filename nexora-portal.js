@@ -27,7 +27,7 @@ async function start(){
  await refresh();
  window.addEventListener('hashchange',()=>setTimeout(gate,100));
  document.addEventListener('click',syncLesson,true);
- const addPrices=()=>document.querySelectorAll('#app a[href^="#/c/"]').forEach(a=>{if(a.querySelector('.nxprice'))return;let k=a.getAttribute('href').split('/').pop(),c=C[k];if(c){let b=document.createElement('span');b.className='nxprice';b.textContent=c.price?c.price+' جنيه':'مجاني';a.appendChild(b)}});const mo=new MutationObserver(addPrices);mo.observe(document.getElementById('app'),{childList:true,subtree:true});addPrices();
+ const addPrices=()=>document.querySelectorAll('#app a[href^="#/c/"]').forEach(a=>{if(a.querySelector('.nxprice'))return;let k=a.getAttribute('href').split('/').pop(),c=C[k];if(c){let b=document.createElement('span');b.className='nxprice';b.textContent=c.price?c.price+' جنيه':'مجاني';a.appendChild(b)}});const mo=new MutationObserver(()=>{addPrices();renderLessonVideo()});mo.observe(document.getElementById('app'),{childList:true,subtree:true});addPrices();setTimeout(renderLessonVideo,250);window.addEventListener('hashchange',()=>setTimeout(renderLessonVideo,250));
 }
 function adminDoor(){
  let b=document.getElementById('nx-secret-admin');
@@ -107,6 +107,33 @@ else if(tab==='logs'){
  o.innerHTML='<h2>سجل الإدارة</h2><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(r.data||[],null,2))+'</pre>';
 }
  else {let a=await Promise.all([db.from('profiles').select('id',{count:'exact',head:true}),db.from('payments').select('id',{count:'exact',head:true}).eq('status','pending'),db.from('certificates').select('id',{count:'exact',head:true})]);o.innerHTML='<div class="nxbox">عدد الطلاب: '+a[0].count+'<br>طلبات الدفع المعلقة: '+a[1].count+'<br>الشهادات الصادرة: '+a[2].count+'</div>'}
+}
+function renderLessonVideo(){
+ try{
+  const box=document.getElementById('dn');
+  const match=location.hash.match(/^#\\/l\\/([^/?]+)/);
+  if(!box||!match||!window.__nxData?.lessons)return;
+  const lesson=window.__nxData.lessons.find(x=>x.id===match[1]);
+  if(!lesson||!lesson.v)return;
+  const raw=String(lesson.v).trim();
+  const id=(raw.match(/(?:v=|youtu\\.be\\/|embed\\/|shorts\\/)([\\w-]{11})/)||[])[1]||(/^[\\w-]{11}$/.test(raw)?raw:null);
+  if(!id)return;
+  const key=match[1]+':'+id;
+  let player=box.querySelector('[data-nx-video]');
+  if(player?.dataset.key===key)return;
+  if(player)player.remove();
+  player=document.createElement('div');
+  player.dataset.nxVideo='1';player.dataset.key=key;
+  player.style.cssText='width:100%;max-width:100%;margin:0 auto 22px;padding:0;overflow:hidden;border-radius:16px;background:#080611;border:1px solid #49356b;aspect-ratio:16/9;position:relative';
+  const frame=document.createElement('iframe');
+  frame.src='https://www.youtube-nocookie.com/embed/'+id+(Number(lesson.s)>0?'?start='+Math.floor(Number(lesson.s)):'');
+  frame.title=lesson.ta||lesson.te||'NEXORA lesson video';
+  frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  frame.allowFullscreen=true;
+  frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0';
+  player.appendChild(frame);box.insertBefore(player,box.firstChild);
+ }catch(e){console.warn('NEXORA video player:',e)}
 }
 async function syncLesson(ev){if(!user||!ev.target.closest('#dn'))return;setTimeout(async()=>{try{let id=location.hash.split('/').pop(),l=window.__nxData?.lessons.find(x=>x.id===id),c=l&&C[l.c];if(!l||!c)return;let ls=window.__nxData.lessons.filter(x=>x.c===l.c).sort((a,b)=>a.o-b.o),idx=ls.findIndex(x=>x.id===id),r=await db.from('lessons').select('id').eq('course_id',c.id).order('sort_order');if(r.data?.[idx])await db.from('lesson_progress').upsert({user_id:user.id,lesson_id:r.data[idx].id,completed:window.__nxDone?.has(id)===true},{onConflict:'user_id,lesson_id'})}catch(e){console.warn(e)}},120)}
 async function remoteExam(){if(!user)return;let m=location.hash.match(/^#\/q\/([^/?]+)/);if(!m)return;let k=m[1],c=C[k];if(!c||c.active===false||(!admin&&!(await access(k))))return;let a=await db.from('quiz_questions').select('id,prompt_ar,prompt_en,options,sort_order').eq('course_id',c.id).order('sort_order');let app=$('#app');if(a.error||!a.data?.length)return;let ar=window.__nxLang()==='ar';app.innerHTML='<h1>الامتحان النهائي — '+esc(c.name)+'</h1><p class="nxmuted">درجة النجاح 70%. يجب إكمال جميع الدروس أولًا.</p><div id="nxexammsg"></div><form id="nxexam">'+a.data.map((q,i)=>'<div class="q"><b>'+(i+1)+'. '+esc(ar?q.prompt_ar:q.prompt_en)+'</b>'+(q.options||[]).map((v,j)=>'<label class="opt"><input type="radio" name="q'+q.id+'" value="'+j+'" required>'+esc(typeof v==='object'?(ar?v.ar:v.en):v)+'</label>').join('')+'</div>').join('')+'<button class="nxbtn nxprimary">تسليم الامتحان</button></form>';$('#nxexam').onsubmit=async ev=>{ev.preventDefault();let ans={};a.data.forEach(q=>{let x=$('input[name="q'+q.id+'"]:checked');if(x)ans[q.id]=String(x.value)});let r=await db.rpc('submit_course_quiz',{p_course:c.id,p_answers:ans});if(r.error){msg('nxexammsg',r.error.message.includes('Complete all lessons')?'أكمل كل الدروس قبل الامتحان.':r.error.message);return}let z=r.data?.[0];msg('nxexammsg',z?.passed?'مبروك! نجحت بنسبة '+z.score_pct+'% وتم إصدار الشهادة تلقائيًا. رقمها: '+z.certificate_number:'درجتك '+z?.score_pct+'%. النجاح من 70%، يمكنك إعادة المحاولة.')}}
