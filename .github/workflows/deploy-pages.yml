@@ -62,7 +62,9 @@ jobs:
               {keys:['voice over','voiceover','فويس','التعليق الصوتي','الصوت'],src:'https://static.tildacdn.com/tild3335-6439-4536-b136-653866336535/004.jpg',alt:'Voice over recording studio'},
               {keys:['video editing','editing','مونتاج','تحرير الفيديو'],src:'https://images.unsplash.com/photo-1596725858508-70543890c732?auto=format&fit=crop&w=1000&q=80',alt:'Video editing workstation'},
               {keys:['cyber security','cybersecurity','أمن سيبراني','الأمن السيبراني'],src:'https://www.vbhi.com/media-resize/9b80973596ea5d6bf2caf2c4f65a8b1f/generated-hacker-laptop-with-binary-computer-code-internet-network-security.jpg',alt:'Cyber security technology'},
-              {keys:['english','chinese','korean','الإنجليزية','الانجليزية','الصينية','الكورية','لغات','language'],src:'https://skilltandem.app/media/blog/hero_images/1_3_T0Ep0fs.png',alt:'Language learning books and notes'}
+              {keys:['english','الإنجليزية','الانجليزية','لغات','language'],src:'https://skilltandem.app/media/blog/hero_images/1_3_T0Ep0fs.png',alt:'English language learning'},
+              {keys:['korean','الكورية','كوري','كوريا'],src:'https://a.cdn-hotels.com/gdcs/production145/d1932/79e7b8a7-66df-48b6-83eb-8674405c0528.jpg?h=1066&impolicy=fcrop&q=medium&w=1600',alt:'Traditional Korean Gyeongbokgung Palace'},
+              {keys:['chinese','الصينية','صيني','الصين'],src:'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?auto=format&fit=crop&w=1000&q=85',alt:'Great Wall of China'}
             ];
             const norm=s=>(s||'').toString().toLowerCase().replace(/[\\s\\-_/]+/g,' ').trim();
             function addPhotos(){
@@ -87,7 +89,7 @@ jobs:
             if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
           })();
           </script>
-          <script src="nexora-portal.js?v=12"></script>
+          <script src="nexora-portal.js?v=13"></script>
           '''
           html = html.replace("</body>", bridge + "\n</body>", 1)
           p.write_text(html, encoding="utf-8")
@@ -96,7 +98,7 @@ jobs:
           from pathlib import Path
           p = Path('_site/sw.js')
           sw = p.read_text(encoding='utf-8')
-          sw = sw.replace("nexora-v1", "nexora-v12").replace("nexora-v2", "nexora-v12").replace("nexora-v3", "nexora-v12").replace("nexora-v4", "nexora-v12").replace("nexora-v5", "nexora-v12").replace("'icon-512.png']", "'icon-512.png','nexora-portal.js']")
+          sw = sw.replace("nexora-v1", "nexora-v13").replace("nexora-v2", "nexora-v13").replace("nexora-v3", "nexora-v13").replace("nexora-v4", "nexora-v13").replace("nexora-v5", "nexora-v13").replace("'icon-512.png']", "'icon-512.png','nexora-portal.js']")
           sw = sw.replace("self.addEventListener('activate',e=>e.waitUntil(clients.claim()));", "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>clients.claim())));")
           p.write_text(sw, encoding='utf-8')
           PY
