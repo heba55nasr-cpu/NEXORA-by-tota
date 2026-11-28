@@ -1,5 +1,5 @@
 (()=> {
-const URL='https://rnsqlxytnduplhyknopm.supabase.co', KEY='sb_publishable_ay1xrYN1WR1-y1miDgjqQQ_njdU_Np8p', ADMIN='heba55nasr@gmail.com', WALLET='01557701433';
+const URL='https://rnsqlxytnduplhyknopm.supabase.co', KEY='sb_publishable_ay1xrYN1WR1-y1miDgjqQQ_njdU_Np8', ADMIN='heba55nasr@gmail.com', WALLET='01557701433';
 const C={
  programming:{id:'c19de9d6-07b4-47a5-8804-6c5a6daabd97',price:150,name:'البرمجة'},
  art:{id:'f297d840-20bc-4ef0-883d-25cccc01c32c',price:150,name:'الجرافيك'},
