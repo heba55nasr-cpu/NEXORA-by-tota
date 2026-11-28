@@ -99,7 +99,7 @@ jobs:
           import re
           p = Path('_site/sw.js')
           sw = p.read_text(encoding='utf-8')
-          sw = re.sub(r'nexora-v\\d+', 'nexora-v14', sw)
+          sw = re.sub(r'nexora-v\d+', 'nexora-v14', sw)
           sw = sw.replace("'icon-512.png']", "'icon-512.png','nexora-portal.js']")
           sw = sw.replace("self.addEventListener('activate',e=>e.waitUntil(clients.claim()));", "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>clients.claim())));")
           p.write_text(sw, encoding='utf-8')
