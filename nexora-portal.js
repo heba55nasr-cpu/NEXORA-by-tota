@@ -258,7 +258,43 @@ function renderLessonVideo(){
  }catch(e){console.warn('NEXORA video player:',e)}
 }
 async function syncLesson(ev){if(!user||!ev.target.closest('#dn'))return;setTimeout(async()=>{try{let id=location.hash.split('/').pop(),l=window.__nxData?.lessons.find(x=>x.id===id),c=l&&C[l.c];if(!l||!c)return;let ls=window.__nxData.lessons.filter(x=>x.c===l.c).sort((a,b)=>a.o-b.o),idx=ls.findIndex(x=>x.id===id),r=await db.from('lessons').select('id').eq('course_id',c.id).order('sort_order');if(r.data?.[idx])await db.from('lesson_progress').upsert({user_id:user.id,lesson_id:r.data[idx].id,completed:window.__nxDone?.has(id)===true},{onConflict:'user_id,lesson_id'})}catch(e){console.warn(e)}},120)}
-async function remoteExam(){if(!user)return;let m=location.hash.match(/^#\/q\/([^/?]+)/);if(!m)return;let k=m[1],c=C[k];if(!c||c.active===false||(!admin&&!(await access(k))))return;let a=await db.from('quiz_questions').select('id,prompt_ar,prompt_en,options,sort_order').eq('course_id',c.id).order('sort_order');let app=$('#app');if(a.error||!a.data?.length)return;let ar=window.__nxLang()==='ar';app.innerHTML='<h1>الامتحان النهائي — '+esc(c.name)+'</h1><p class="nxmuted">درجة النجاح 70%. يجب إكمال جميع الدروس أولًا.</p><div id="nxexammsg"></div><form id="nxexam">'+a.data.map((q,i)=>'<div class="q"><b>'+(i+1)+'. '+esc(ar?q.prompt_ar:q.prompt_en)+'</b>'+(q.options||[]).map((v,j)=>'<label class="opt"><input type="radio" name="q'+q.id+'" value="'+j+'" required>'+esc(typeof v==='object'?(ar?v.ar:v.en):v)+'</label>').join('')+'</div>').join('')+'<button class="nxbtn nxprimary">تسليم الامتحان</button></form>';$('#nxexam').onsubmit=async ev=>{ev.preventDefault();let ans={};a.data.forEach(q=>{let x=$('input[name="q'+q.id+'"]:checked');if(x)ans[q.id]=String(x.value)});let r=await db.rpc('submit_course_quiz',{p_course:c.id,p_answers:ans});if(r.error){msg('nxexammsg',r.error.message.includes('Complete all lessons')?'أكمل كل الدروس قبل الامتحان.':r.error.message);return}let z=r.data?.[0];msg('nxexammsg',z?.passed?'مبروك! نجحت بنسبة '+z.score_pct+'% وتم إصدار الشهادة تلقائيًا. رقمها: '+z.certificate_number:'درجتك '+z?.score_pct+'%. النجاح من 70%، يمكنك إعادة المحاولة.')}}
+async function remoteExam(){
+ if(!user)return;
+ let m=location.hash.match(/^#\\/q\\/([^/?]+)/);
+ if(!m)return;
+ let k=m[1],c=C[k];
+ if(!c||c.active===false||(!admin&&!(await access(k))))return;
+ let a=await db.from('quiz_questions').select('id,prompt_ar,prompt_en,options,sort_order').eq('course_id',c.id).order('sort_order');
+ let app=$('#app');
+ if(a.error||!a.data?.length){app.innerHTML='<div class="nxbox">الامتحان غير متاح حاليًا. حاولي مرة أخرى لاحقًا.</div>';return}
+ let ar=window.__nxLang()==='ar';
+ app.innerHTML='<h1>الامتحان النهائي — '+esc(c.name)+'</h1><p class="nxmuted">درجة النجاح 70%. يتم تصحيح إجاباتك تلقائيًا بعد التسليم، ويجب إكمال جميع الدروس أولًا.</p><div id="nxexammsg" aria-live="polite"></div><form id="nxexam">'+a.data.map((q,i)=>'<div class="q"><b>'+(i+1)+'. '+esc(ar?q.prompt_ar:q.prompt_en)+'</b>'+(q.options||[]).map((v,j)=>'<label class="opt"><input type="radio" name="q'+q.id+'" value="'+j+'" required>'+esc(typeof v==='object'?(ar?v.ar:v.en):v)+'</label>').join('')+'</div>').join('')+'<button class="nxbtn nxprimary" id="nxexam-submit" type="submit">تسليم الامتحان وتصحيح الإجابات</button></form>';
+ const form=$('#nxexam'),submit=$('#nxexam-submit');
+ form.onsubmit=async ev=>{
+  ev.preventDefault();
+  if(submit.disabled)return;
+  if(!form.reportValidity())return;
+  let ans={};
+  a.data.forEach(q=>{let x=form.querySelector('input[name="q'+q.id+'"]:checked');if(x)ans[q.id]=String(x.value)});
+  submit.disabled=true;submit.textContent='جاري تسليم الامتحان وتصحيح الإجابات…';
+  try{
+   let r=await db.rpc('submit_course_quiz',{p_course:c.id,p_answers:ans});
+   if(r.error)throw r.error;
+   let z=Array.isArray(r.data)?r.data[0]:r.data;
+   if(!z||typeof z.score_pct!=='number')throw new Error('لم تصل نتيجة التصحيح. حاولي مرة أخرى.');
+   let passed=z.passed===true;
+   let certificate=z.certificate_number?'<p>رقم الشهادة: <b>'+esc(z.certificate_number)+'</b></p>':'';
+   msg('nxexammsg',(passed?'🎉 مبروك! نجحتي في الامتحان.':'انتهى التصحيح تلقائيًا.')+'<br><b>درجتك: '+z.score_pct+'%</b><br>'+(passed?'اجتزتِ الاختبار بنجاح، وتم إصدار الشهادة تلقائيًا بعد استيفاء شروط الكورس.':'لم تصلي لدرجة النجاح (70%). يمكنك مراجعة الدروس وإعادة المحاولة.')+certificate);
+   if(passed){form.querySelectorAll('input').forEach(x=>x.disabled=true);submit.textContent='تم تسليم الامتحان';}
+   else{submit.disabled=false;submit.textContent='إعادة الامتحان';}
+  }catch(e){
+   const raw=e?.message||'حدث خطأ غير متوقع';
+   const friendly=raw.includes('Complete all lessons')?'أكملي جميع دروس الكورس قبل دخول الامتحان.':raw.includes('Course access required')?'لا يوجد اشتراك نشط يتيح دخول هذا الامتحان.':raw;
+   msg('nxexammsg','تعذر تسليم الامتحان: '+friendly);
+   submit.disabled=false;submit.textContent='إعادة محاولة التسليم';
+  }
+ };
+}
 const old=window.addEventListener;window.addEventListener('hashchange',()=>setTimeout(remoteExam,200));
 start().then(()=>setTimeout(remoteExam,300)).catch(e=>auth('تعذر الاتصال: '+e.message));
 })();
