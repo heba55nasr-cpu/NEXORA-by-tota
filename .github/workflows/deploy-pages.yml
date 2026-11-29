@@ -45,6 +45,12 @@ jobs:
           data['questions'] = []
           replacement = 'const DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\nconst T='
           html = html[:match.start()] + replacement + html[match.end():]
+          # Make lesson cards navigate directly from their own click handler, independent of delegated listeners.
+          lesson_anchor = '<a class="les ${done.has(l.id)?\'done\':\'\'}" href="#/l/${l.id}">'
+          lesson_anchor_fixed = '<a class="les ${done.has(l.id)?\'done\':\'\'}" href="#/l/${l.id}" onclick="location.hash=this.getAttribute(\'href\');return false;">'
+          if lesson_anchor not in html:
+              raise SystemExit('Could not locate lesson card markup')
+          html = html.replace(lesson_anchor, lesson_anchor_fixed)
           # Always wire the current portal script after the site data globals.
           html = re.sub(r'<script[^>]*src=["\']nexora-portal\.js[^"\']*["\'][^>]*></script>', '', html)
           bridge = '''
@@ -89,7 +95,7 @@ jobs:
             if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
           })();
           </script>
-          <script src="nexora-portal.js?v=36"></script>
+          <script src="nexora-portal.js?v=37"></script>
           '''
           html = html.replace("</body>", bridge + "\n</body>", 1)
           p.write_text(html, encoding="utf-8")
@@ -99,7 +105,7 @@ jobs:
           import re
           p = Path('_site/sw.js')
           sw = p.read_text(encoding='utf-8')
-          sw = re.sub(r'nexora-v\d+', 'nexora-v36', sw)
+          sw = re.sub(r'nexora-v\d+', 'nexora-v37', sw)
           sw = sw.replace("'icon-512.png']", "'icon-512.png','nexora-portal.js']")
           sw = sw.replace("self.addEventListener('activate',e=>e.waitUntil(clients.claim()));", "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>clients.claim())));")
           p.write_text(sw, encoding='utf-8')
