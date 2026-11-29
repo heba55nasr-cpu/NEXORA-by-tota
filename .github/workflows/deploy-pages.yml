@@ -40,7 +40,7 @@ jobs:
                   pos+=len(term);count+=1
           print('--- END DIAGNOSTIC ---')
           PY
-         cp nexora-portal.js _site/nexora-portal.js
+          cp nexora-portal.js _site/nexora-portal.js
           node --check _site/nexora-portal.js
           python - <<'PY'
           from pathlib import Path
