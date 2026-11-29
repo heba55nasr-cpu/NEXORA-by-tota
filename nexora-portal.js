@@ -342,7 +342,7 @@ function openLessonFromCourse(ev){
   const key=route[1];
   const lessons=(window.__nxData?.lessons||[]).filter(x=>x.c===key);
   if(!lessons.length)return;
-  const norm=s=>String(s||'').toLocaleLowerCase().replace(/[\\s\\u0640]+/g,' ').trim();
+  const norm=s=>String(s||'').toLocaleLowerCase().replace(/[\s\u0640]+/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   let node=ev.target.nodeType===1?ev.target:ev.target.parentElement;
   while(node&&node!==root){
    const href=node.getAttribute?.('href')||'';
