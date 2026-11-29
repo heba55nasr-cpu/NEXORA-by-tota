@@ -339,14 +339,14 @@ function renderCourseProgress(courseKey,loading=false){
 function renderLessonVideo(){
  try{
   const box=document.getElementById('dn');
-  const match=location.hash.match(/^#\\/l\\/([^/?]+)/);
+  const match=location.hash.match(/^#\/l\/([^/?]+)/);
   if(!box||!match||!window.__nxData?.lessons)return;
   const lesson=window.__nxData.lessons.find(x=>x.id===match[1]);
   if(!lesson)return;
   renderCourseProgress(lesson.c,true);
   if(!lesson.v){renderCourseProgress(lesson.c,false);return}
   const raw=String(lesson.v).trim();
-  const id=(raw.match(/(?:v=|youtu\\.be\\/|embed\\/|shorts\\/)([\\w-]{11})/)||[])[1]||(/^[\\w-]{11}$/.test(raw)?raw:null);
+  const id=(raw.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)||[])[1]||(/^[\w-]{11}$/.test(raw)?raw:null);
   if(!id){renderCourseProgress(lesson.c,false);return}
   const key=match[1]+':'+id;
   let player=box.querySelector('[data-nx-video]');
