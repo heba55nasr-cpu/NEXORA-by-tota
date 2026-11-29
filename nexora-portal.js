@@ -30,18 +30,30 @@ async function start(){
  window.addEventListener('hashchange',()=>setTimeout(gate,100));
  function forceLessonCardNavigation(ev){
   try{
-   const root=document.getElementById('app');
-   if(!root)return;
+   const root=document.getElementById('app');if(!root)return;
    const path=typeof ev.composedPath==='function'?ev.composedPath():[];
-   const anchor=path.find(n=>n&&n.nodeType===1&&n.matches?.('a[href^="#/l/"]'));
-   if(!anchor||!root.contains(anchor))return;
-   const target=(anchor.getAttribute('href')||'').split(/[?#]/)[0];
-   if(!target.startsWith('#/l/')||!target.slice(4)||target.slice(4).includes('/'))return;
-   ev.preventDefault();
-   ev.stopPropagation();
-   ev.stopImmediatePropagation?.();
-   if(location.hash!==target)location.hash=target;
-   else window.dispatchEvent(new Event('hashchange'));
+   const nodes=path.filter(n=>n&&n.nodeType===1&&root.contains(n));
+   const route=location.hash.match(/^#\/(?:c|course|courses)\/([^/?]+)/);
+   const courseKey=route?.[1],lessons=window.__nxData?.lessons||[];
+   if(!lessons.length||!nodes.length)return;
+   const norm=v=>String(v||'').toLocaleLowerCase().replace(/[\s\u0640]+/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+   for(const node of nodes){
+    const explicit=node.getAttribute?.('data-lesson-id')||node.getAttribute?.('data-id');
+    if(explicit){const found=lessons.find(x=>(x.id===explicit||x.dbid===explicit)&&(!courseKey||x.c===courseKey));if(found){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation?.();location.hash='#/l/'+found.id;return}}
+    const href=node.getAttribute?.('href')||'';
+    if(href.startsWith('#/l/')){const target=href.split(/[?#]/)[0];if(target&&target!==location.hash){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation?.();location.hash=target}return}
+   }
+   const pool=lessons.filter(x=>!courseKey||x.c===courseKey);
+   for(const node of nodes){
+    const label=norm(node.innerText||node.textContent);if(!label||label.length>220)continue;
+    const matches=pool.filter(x=>[x.ta,x.te].some(t=>{const title=norm(t);return title&&label.includes(title)}));
+    if(matches.length===1){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation?.();const target='#/l/'+matches[0].id;if(location.hash!==target)location.hash=target;else window.dispatchEvent(new Event('hashchange'));return}
+   }
+   if(!courseKey)for(const node of nodes){
+    const label=norm(node.innerText||node.textContent);if(!label||label.length>220)continue;
+    const matches=lessons.filter(x=>[x.ta,x.te].some(t=>{const title=norm(t);return title&&label.includes(title)}));
+    if(matches.length===1){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation?.();location.hash='#/l/'+matches[0].id;return}
+   }
   }catch(e){console.warn('NEXORA lesson click:',e)}
  }
  window.addEventListener('click',forceLessonCardNavigation,true);
