@@ -361,7 +361,16 @@ function openLessonFromCourse(ev){
   }
   for(const node of nodes){
    const href=node.getAttribute?.('href')||'';
-   if(href.startsWith('#/l/'))return;
+   if(href.startsWith('#/l/')){
+    // Force the lesson route instead of relying on the browser's default anchor action.
+    // This also survives other delegated click handlers that may cancel the event later.
+    const target=href.split('?')[0];
+    if(target&&target!==location.hash){
+     ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation?.();
+     location.hash=target;
+    }
+    return;
+   }
    const explicit=node.getAttribute?.('data-lesson-id')||node.getAttribute?.('data-id');
    if(explicit){
     const byId=all.find(x=>(x.id===explicit||x.dbid===explicit)&&(!courseKey||x.c===courseKey));
