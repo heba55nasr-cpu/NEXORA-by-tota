@@ -346,6 +346,19 @@ function openLessonFromCourse(ev){
   if(!nodes.length){let n=ev.target?.nodeType===1?ev.target:ev.target?.parentElement;while(n&&n!==root){nodes.push(n);n=n.parentElement}}
   if(!nodes.some(n=>root.contains(n)))return;
   const norm=v=>String(v||'').toLocaleLowerCase().replace(/[\s\u0640]+/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  // If the lesson card contains a direct YouTube link, resolve it by the exact video ID first.
+  // This avoids opening a preview modal or merely highlighting the card.
+  for(const node of nodes){
+   const href=node.getAttribute?.('href')||'';
+   const videoId=youtubeIdFromUrl(href);
+   if(!videoId)continue;
+   const matches=all.filter(x=>(!courseKey||x.c===courseKey)&&youtubeIdFromUrl(String(x.v||''))===videoId);
+   if(matches.length===1){
+    ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation?.();
+    location.hash='#/l/'+matches[0].id;
+    return;
+   }
+  }
   for(const node of nodes){
    const href=node.getAttribute?.('href')||'';
    if(href.startsWith('#/l/'))return;
