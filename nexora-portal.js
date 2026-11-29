@@ -28,6 +28,23 @@ async function start(){
  await refresh();
  if(new URLSearchParams(location.search).has('verify')) await showCertificateVerification();
  window.addEventListener('hashchange',()=>setTimeout(gate,100));
+ function forceLessonCardNavigation(ev){
+  try{
+   const root=document.getElementById('app');
+   if(!root)return;
+   const path=typeof ev.composedPath==='function'?ev.composedPath():[];
+   const anchor=path.find(n=>n&&n.nodeType===1&&n.matches?.('a[href^="#/l/"]'));
+   if(!anchor||!root.contains(anchor))return;
+   const target=(anchor.getAttribute('href')||'').split(/[?#]/)[0];
+   if(!/^#\\/l\\/[^/]+$/.test(target))return;
+   ev.preventDefault();
+   ev.stopPropagation();
+   ev.stopImmediatePropagation?.();
+   if(location.hash!==target)location.hash=target;
+   else window.dispatchEvent(new Event('hashchange'));
+  }catch(e){console.warn('NEXORA lesson click:',e)}
+ }
+ window.addEventListener('click',forceLessonCardNavigation,true);
  document.addEventListener('click',syncLesson,true);
  document.addEventListener('click',openLessonFromCourse,true);
  document.addEventListener('click',playYoutubeInside,true);
