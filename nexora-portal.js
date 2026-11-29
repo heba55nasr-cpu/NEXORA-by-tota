@@ -29,7 +29,7 @@ async function start(){
  if(new URLSearchParams(location.search).has('verify')) await showCertificateVerification();
  window.addEventListener('hashchange',()=>setTimeout(gate,100));
  document.addEventListener('click',syncLesson,true);
- // Keep the platform's native lesson-card click navigation; custom interception disabled.
+ document.addEventListener('click',openLessonFromCourse,true);
  document.addEventListener('click',playYoutubeInside,true);
  const addPrices=()=>document.querySelectorAll('#app a[href^="#/c/"]').forEach(a=>{if(a.querySelector('.nxprice'))return;let k=a.getAttribute('href').split('/').pop(),c=C[k];if(c){let b=document.createElement('span');b.className='nxprice';b.textContent=c.price?c.price+' جنيه':'مجاني';a.appendChild(b)}});const mo=new MutationObserver(()=>{addPrices();labelYoutubeLinks();renderLessonVideo()});mo.observe(document.getElementById('app'),{childList:true,subtree:true});addPrices();setTimeout(renderLessonVideo,250);window.addEventListener('hashchange',()=>setTimeout(renderLessonVideo,250));
 }
@@ -358,7 +358,8 @@ function openLessonFromCourse(ev){
   for(const node of nodes){
    const label=norm(node.innerText||node.textContent);
    if(!label||label.length>320)continue;
-   const matches=all.filter(x=>(!courseKey||x.c===courseKey)&&[x.ta,x.te].some(t=>t&&label.includes(norm(t))));
+   let matches=all.filter(x=>(!courseKey||x.c===courseKey)&&[x.ta,x.te].some(t=>t&&label.includes(norm(t))));
+   if(!matches.length)matches=all.filter(x=>[x.ta,x.te].some(t=>t&&label.includes(norm(t))));
    if(matches.length===1){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation?.();location.hash='#/l/'+matches[0].id;return}
   }
  }catch(e){console.warn('NEXORA lesson navigation:',e)}
