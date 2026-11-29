@@ -324,7 +324,7 @@ function closeYoutubeModal(){
  if(frame)frame.src='about:blank';
  if(modal)modal.style.display='none';
 }
-function renderCourseProgress(courseKey){
+function renderCourseProgress(courseKey,loading=false){
  const box=document.getElementById('dn');
  const lessons=window.__nxData?.lessons.filter(x=>x.c===courseKey).sort((a,b)=>a.o-b.o)||[];
  if(!box||!lessons.length)return;
@@ -332,20 +332,22 @@ function renderCourseProgress(courseKey){
  const percent=Math.round(completed/lessons.length*100);
  let bar=box.querySelector('#nx-course-progress');
  if(!bar){bar=document.createElement('div');bar.id='nx-course-progress';bar.style.cssText='margin:0 auto 18px;padding:13px 15px;border:1px solid #49356b;border-radius:14px;background:#160f25;color:#f4edff;max-width:100%';box.prepend(bar)}
- bar.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px"><strong>تقدمك في الكورس</strong><b style="color:#c4a7ff">'+percent+'%</b></div><div style="height:9px;background:#302342;border-radius:20px;overflow:hidden"><div style="height:100%;width:'+percent+'%;background:linear-gradient(90deg,#8b5cf6,#c4a7ff);border-radius:20px;transition:width .35s ease"></div></div><small style="display:block;margin-top:7px;color:#b9afd5">تم إكمال '+completed+' من '+lessons.length+' فيديو</small>';
+ const shown=loading?0:percent;
+ bar.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px"><strong>'+(loading?'جاري تحميل الدرس…':'تقدمك في الكورس')+'</strong><b style="color:#c4a7ff">'+(loading?'…':percent+'%')+'</b></div><div style="height:9px;background:#302342;border-radius:20px;overflow:hidden"><div data-nx-progress-fill style="height:100%;width:'+shown+'%;background:linear-gradient(90deg,#8b5cf6,#c4a7ff);border-radius:20px;transition:width .35s ease"></div></div><small style="display:block;margin-top:7px;color:#b9afd5">'+(loading?'بنجهز الفيديو للتشغيل تلقائيًا…':'تم إكمال '+completed+' من '+lessons.length+' فيديو')+'</small>';
+ if(loading){const fill=bar.querySelector('[data-nx-progress-fill]');requestAnimationFrame(()=>{if(fill)fill.style.width='88%'})}
 }
 function renderLessonVideo(){
  try{
   const box=document.getElementById('dn');
-  const match=location.hash.match(/^#\/l\/([^/?]+)/);
+  const match=location.hash.match(/^#\\/l\\/([^/?]+)/);
   if(!box||!match||!window.__nxData?.lessons)return;
   const lesson=window.__nxData.lessons.find(x=>x.id===match[1]);
   if(!lesson)return;
-  renderCourseProgress(lesson.c);
-  if(!lesson.v)return;
+  renderCourseProgress(lesson.c,true);
+  if(!lesson.v){renderCourseProgress(lesson.c,false);return}
   const raw=String(lesson.v).trim();
-  const id=(raw.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)||[])[1]||(/^[\w-]{11}$/.test(raw)?raw:null);
-  if(!id)return;
+  const id=(raw.match(/(?:v=|youtu\\.be\\/|embed\\/|shorts\\/)([\\w-]{11})/)||[])[1]||(/^[\\w-]{11}$/.test(raw)?raw:null);
+  if(!id){renderCourseProgress(lesson.c,false);return}
   const key=match[1]+':'+id;
   let player=box.querySelector('[data-nx-video]');
   if(player?.dataset.key===key)return;
@@ -354,13 +356,15 @@ function renderLessonVideo(){
   player.dataset.nxVideo='1';player.dataset.key=key;
   player.style.cssText='width:100%;max-width:100%;margin:0 auto 22px;padding:0;overflow:hidden;border-radius:16px;background:#080611;border:1px solid #49356b;aspect-ratio:16/9;position:relative';
   const frame=document.createElement('iframe');
-  frame.src='https://www.youtube-nocookie.com/embed/'+id+(Number(lesson.s)>0?'?start='+Math.floor(Number(lesson.s)):'');
+  frame.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&mute=1'+(Number(lesson.s)>0?'&start='+Math.floor(Number(lesson.s)):'');
   frame.title=lesson.ta||lesson.te||'NEXORA lesson video';
-  frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.loading='eager';frame.referrerPolicy='strict-origin-when-cross-origin';
   frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
   frame.allowFullscreen=true;
   frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0';
+  frame.addEventListener('load',()=>renderCourseProgress(lesson.c,false),{once:true});
   player.appendChild(frame);box.insertBefore(player,box.firstChild);
+  setTimeout(()=>{if(player.isConnected)renderCourseProgress(lesson.c,false)},12000);
  }catch(e){console.warn('NEXORA video player:',e)}
 }
 function openLessonFromCourse(ev){
