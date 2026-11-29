@@ -36,7 +36,7 @@ async function start(){
    const anchor=path.find(n=>n&&n.nodeType===1&&n.matches?.('a[href^="#/l/"]'));
    if(!anchor||!root.contains(anchor))return;
    const target=(anchor.getAttribute('href')||'').split(/[?#]/)[0];
-   if(!/^#\\/l\\/[^/]+$/.test(target))return;
+   if(!target.startsWith('#/l/')||!target.slice(4)||target.slice(4).includes('/'))return;
    ev.preventDefault();
    ev.stopPropagation();
    ev.stopImmediatePropagation?.();
