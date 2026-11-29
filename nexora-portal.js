@@ -165,11 +165,28 @@ async function adminPanel(tab){if(!admin)return;let e=layer('nxadmin','<div clas
  $('#nx-chat-send').onclick=sendMessage;
  input.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();sendMessage()}});
  $('#nx-chat-attach').onclick=()=>file.click();
+ async function prepareAiImage(file){
+  if(file.size<=1800*1024)return file;
+  const bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.92));
+  if(!blob)throw new Error('تعذر تجهيز الصورة للإرسال.');
+  if(blob.size>3*1024*1024)throw new Error('الصورة كبيرة جدًا حتى بعد تجهيزها. اختاري نسخة أصغر.');
+  return new File([blob],file.name.replace(/\\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+ }
  file.onchange=async()=>{
   const f=file.files?.[0];if(!f)return;
   if(!['image/png','image/jpeg','image/webp'].includes(f.type)){alert('اختاري صورة PNG أو JPG أو WEBP.');file.value='';return}
-  if(f.size>5*1024*1024){alert('حجم الصورة لازم يكون أقل من 5 ميجابايت.');file.value='';return}
-  try{const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(f)});aiImage={mimeType:f.type,data:String(dataUrl).split(',')[1],name:f.name};imageLabel.textContent='📎 '+f.name+' — اضغطي × لإزالة الصورة';imageLabel.style.display='block'}catch(e){alert('تعذر قراءة الصورة. حاولي مرة أخرى.')}
+  if(f.size>12*1024*1024){alert('حجم الصورة الأصلي أكبر من 12 ميجابايت. اختاري صورة أصغر.');file.value='';return}
+  try{
+   const prepared=await prepareAiImage(f);
+   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(prepared)});
+   aiImage={mimeType:prepared.type,data:String(dataUrl).split(',')[1],name:f.name,originalSize:f.size,preparedSize:prepared.size};
+   imageLabel.textContent='📎 '+f.name+(prepared.size<f.size?' — تم تجهيز نسخة مناسبة للإرسال مع الاحتفاظ بالأصل على جهازك':'')+' — اضغطي × لإزالة الصورة';imageLabel.style.display='block';
+  }catch(e){alert(e?.message||'تعذر قراءة الصورة. حاولي مرة أخرى.');file.value=''}
  };
  imageLabel.onclick=()=>{aiImage=null;file.value='';imageLabel.style.display='none';imageLabel.textContent=''};
  $('#nx-chat-back').onclick=()=>adminPanel('overview');
