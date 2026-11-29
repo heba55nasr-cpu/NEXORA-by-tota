@@ -27,16 +27,20 @@ jobs:
           test -f _site/index.html
           python - <<'PY'
           from pathlib import Path
-          import re
           h=Path('_site/index.html').read_text(encoding='utf-8')
           print('--- NEXORA LESSON SOURCE DIAGNOSTIC ---')
-          for pat in [r'function\\s+\\w*lesson\\w*\\s*\\(',r'\\w+\\.lessons\\.map\\(',r'lessons\\.filter\\(',r'#/l/',r'data-lesson']:
-              print('PATTERN',pat)
-              for m in list(re.finditer(pat,h,re.I))[:12]:
-                  print(h[max(0,m.start()-450):min(len(h),m.end()+1100)].replace('\\n',' ')[:1600])
+          for term in ['lessons.map','lessons.filter','#/l/','data-lesson','onclick','selectedLesson','selected-lesson']:
+              print('TERM',term)
+              pos=0
+              count=0
+              while count<8:
+                  pos=h.find(term,pos)
+                  if pos<0: break
+                  print(h[max(0,pos-500):min(len(h),pos+1500)].replace(chr(10),' ')[:2000])
+                  pos+=len(term);count+=1
           print('--- END DIAGNOSTIC ---')
           PY
-          cp nexora-portal.js _site/nexora-portal.js
+         cp nexora-portal.js _site/nexora-portal.js
           node --check _site/nexora-portal.js
           python - <<'PY'
           from pathlib import Path
